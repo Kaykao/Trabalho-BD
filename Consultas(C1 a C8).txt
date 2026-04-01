@@ -1,0 +1,68 @@
+--C1) INNER JOIN PARA OBTER DADOS DA TABELA CATEGORIA(NOME) SELECT para mostrar tudo em uma unica tabela.
+select PRODUTO.nome as  nome_produto,CATEGORIA.nome as categoria,PRODUTO.unidade
+from PRODUTO
+inner join CATEGORIA on PRODUTO.categoria_id = CATEGORIA.id;
+
+--C2) INNER JOIN PARA OBTER DADOS DA TABELA PRODUTO(NOME) SELECT para mostrar tudo em uma unica tabela e mostrar os dados de forma crescente
+select PRODUTO.nome as nome_produto, ESTOQUE.quantidade as quantidade_estoque, ESTOQUE.estoque_minimo as estoque_minimo
+from ESTOQUE
+inner join PRODUTO on ESTOQUE.produto_id = PRODUTO.id
+order by ESTOQUE.quantidade asc;
+
+--C3) INNER JOIN PARA OBTER DADOS DA TABELA PRODUTO(NOME) SELECT para mostrar tudo em uma unica tabela e um ORDER BY para mostrar os dados de forma decrescente
+select PRODUTO.nome as nome_produto, HISTORICO_PRECO.preco, HISTORICO_PRECO.data_inicio as data_inicio, HISTORICO_PRECO.motivo
+from HISTORICO_PRECO
+inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+order by PRODUTO.nome, HISTORICO_PRECO.data_inicio desc;
+
+--C4) DISTINCT para separar linha pela data mais recente, INNER JOIN para obter dados da tabela produto(NOME) ORDER BY para ordenar de forma decrescente
+select distinct on (PRODUTO.id) PRODUTO.nome as nome_produto,HISTORICO_PRECO.preco as preco_atual,HISTORICO_PRECO.data_inicio as data_vigencia
+from HISTORICO_PRECO
+inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+order by PRODUTO.id, HISTORICO_PRECO.data_inicio desc;
+
+--C5) INNER JOIN na tabela ITEM_VENDA para obter dados de quantidade
+select VENDA.id as id_venda, VENDA.data_venda,VENDA.cliente,VENDA.total as total_venda,ITEM_VENDA.quantidade as qde_itens
+from VENDA 
+inner join ITEM_VENDA on VENDA.id = ITEM_VENDA.venda_id
+order by VENDA.data_venda desc;
+
+--C6) SUM para total de unidades vendidas, INNER JOIN para trazer nome do produto e categoria, GROUP BY para agrupar por produto/categoria, ORDER BY DESC para os mais vendidos, LIMIT 5 para top 5.
+SELECT 
+    p.nome AS nome_produto, 
+    c.nome AS categoria, 
+    SUM(iv.quantidade) AS total_unidades_vendidas
+FROM public.item_venda iv
+INNER JOIN public.produto p ON iv.produto_id = p.id
+INNER JOIN public.categoria c ON p.categoria_id = c.id
+GROUP BY p.nome, c.nome
+ORDER BY total_unidades_vendidas DESC
+LIMIT 5;
+
+select distinct on (PRODUTO.id) PRODUTO.id as id_produto,HISTORICO_PRECO.preco as preco_atual
+from HISTORICO_PRECO
+inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id;
+
+--C7) Mesma logica do C2) porem com clausula where para verificar estoque minimo e quantidade
+select PRODUTO.nome as nome_produto, ESTOQUE.quantidade as quantidade_atual, ESTOQUE.estoque_minimo, PRODUTO_PRECO_ATUAL.preco_atual
+from ESTOQUE
+inner join PRODUTO on ESTOQUE.produto_id = PRODUTO.id
+inner join (
+	select distinct on (PRODUTO.id) PRODUTO.id as id_produto,HISTORICO_PRECO.preco as preco_atual
+	from HISTORICO_PRECO
+	inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+	order by PRODUTO.id, HISTORICO_PRECO.data_inicio desc
+) PRODUTO_PRECO_ATUAL on PRODUTO.id = PRODUTO_PRECO_ATUAL.id_produto
+where ESTOQUE.estoque_minimo > ESTOQUE.quantidade
+order by ESTOQUE.quantidade asc;
+
+--C8) Mesma logica do C2) porem com clausula where para verificar estoque minimo e quantidade
+SELECT 
+    c.nome AS categoria,                           
+    COALESCE(SUM(iv.subtotal), 0) AS faturamento_total,  
+    COALESCE(SUM(iv.quantidade), 0) AS total_itens_vendidos  
+FROM ITEM_VENDA iv
+JOIN PRODUTO p ON p.id = iv.produto_id
+JOIN CATEGORIA c ON c.id = p.categoria_id
+GROUP BY c.nome
+ORDER BY faturamento_total DESC;

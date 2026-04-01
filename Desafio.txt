@@ -1,0 +1,54 @@
+--desafio 1
+select PRODUTO.nome as nome_produto, ESTOQUE.quantidade as quantidade_atual, ESTOQUE.estoque_minimo, PRODUTO_PRECO_ATUAL.preco_atual
+from ESTOQUE
+inner join PRODUTO on ESTOQUE.produto_id = PRODUTO.id
+inner join (
+	select distinct on (PRODUTO.id) PRODUTO.id as id_produto,HISTORICO_PRECO.preco as preco_atual
+	from HISTORICO_PRECO
+	inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+	order by PRODUTO.id, HISTORICO_PRECO.data_inicio desc
+) PRODUTO_PRECO_ATUAL on PRODUTO.id = PRODUTO_PRECO_ATUAL.id_produto
+where ESTOQUE.quantidade < 10
+order by ESTOQUE.quantidade asc;
+
+-- DESAFIO 2) 
+SELECT DISTINCT ON (p.id)
+    p.nome AS produto,
+    e.quantidade AS estoque_atual,
+    hp.preco AS preco_atual,
+    ROUND(hp.preco * 1.15, 2) AS novo_preco_calculado -- Cálculo solicitado: preco_atual * 1.15
+FROM public.produto p
+JOIN public.estoque e ON p.id = e.produto_id
+JOIN public.historico_preco hp ON p.id = hp.produto_id
+WHERE e.quantidade < 10 -- Filtro de estoque crítico conforme a nova regra
+ORDER BY p.id, hp.data_inicio DESC;
+
+--desafio 3
+insert into historico_preco (produto_id, preco, motivo)
+SELECT DISTINCT ON (p.id)
+    p.id AS produto_id,
+    ROUND(hp.preco * 1.15, 2) AS preco, -- Cálculo solicitado: preco_atual * 1.15
+    'Ajuste automático: estoque crítico (< 10 unidades)' as motivo
+FROM public.produto p
+JOIN public.estoque e ON p.id = e.produto_id
+JOIN public.historico_preco hp ON p.id = hp.produto_id
+WHERE e.quantidade < 10 -- Filtro de estoque crítico conforme a nova regra
+ORDER BY p.id, hp.data_inicio DESC;
+
+-- desafio 4
+select distinct on (PRODUTO.id) PRODUTO.nome as nome_produto,HISTORICO_PRECO.preco as preco_atual,HISTORICO_PRECO.data_inicio as data_vigencia
+from HISTORICO_PRECO
+inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+order by PRODUTO.id, HISTORICO_PRECO.data_inicio desc;
+
+select PRODUTO.nome as nome_produto, ESTOQUE.quantidade as quantidade_atual, ESTOQUE.estoque_minimo, PRODUTO_PRECO_ATUAL.preco_atual
+from ESTOQUE
+inner join PRODUTO on ESTOQUE.produto_id = PRODUTO.id
+inner join (
+	select distinct on (PRODUTO.id) PRODUTO.id as id_produto,HISTORICO_PRECO.preco as preco_atual
+	from HISTORICO_PRECO
+	inner join PRODUTO on HISTORICO_PRECO.produto_id = PRODUTO.id
+	order by PRODUTO.id, HISTORICO_PRECO.data_inicio desc
+) PRODUTO_PRECO_ATUAL on PRODUTO.id = PRODUTO_PRECO_ATUAL.id_produto
+where ESTOQUE.estoque_minimo > ESTOQUE.quantidade
+order by ESTOQUE.quantidade asc;
